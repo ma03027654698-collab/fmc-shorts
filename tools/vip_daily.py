@@ -423,7 +423,9 @@ def main(posts_path, date_label, out):
             continue
         if p["kind"] in ("upd", "photo") and not re.search(r"(pips?|tp|sl|profit|loss|hit|close|running|delete|cancel|\$|usd)", p.get("txt") or "", re.I):
             continue
-        t = (p.get("txt") or "").strip().split("\n")[0].strip()
+        ls = [x.strip() for x in (p.get("txt") or "").split("\n") if x.strip()]
+        best_l = [x for x in ls if re.search(r"(hit|running|pips?|delete|cancel|sl|profit)", x, re.I)]
+        t = (best_l[0] if best_l else (ls[0] if ls else ""))
         res_lines.append((p["kind"], t if t else "Result screenshot"))
 
     # timing
