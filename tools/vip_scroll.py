@@ -4,13 +4,14 @@ no stops, no jerks. Makes the YouTube file (nicemusic) and the TikTok file (owne
 usage: vip_scroll.py posts.json "16 Dec 2026" youtube.mp4 tiktok.mp4 [--sl N] [--info]
 posts.json is the same as for vip_daily.py; a post may carry "kind" (sig/tp/sl/run/upd) to correct its label.
 --sl N sets the SL count when the posts show more SL hits than there are separate SL posts. --info prints counts only.
+--music nice|phonk|trap|house picks the YouTube track (viralmusic.py; nice = nicemusic.py).
 """
 import sys,json,subprocess,re,os,tempfile
 import numpy as np
 from PIL import Image
 T=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,T)
 import vip_daily as v
-import nicemusic
+import nicemusic, viralmusic
 def kind(p):
     t=p.get('txt') or ''
     if not p.get('kind'):
@@ -36,7 +37,7 @@ for p in posts:
     res.append((p['kind'],(b or ls or ['Result screenshot'])[0]))
 HB=280
 hd=Image.new('RGBA',(W,H),v.BG+(255,)); v.header(hd,label,cnt); hd=np.asarray(hd.convert('RGB'))[:HB]
-bubs=[v.make_bubble(p) for p in posts]; GAP=30
+bubs=[v.make_bubble(p) for p in posts]; GAP=30; ev=[]
 feed=sum(b.height+GAP for b in bubs)
 F0=H; P0=F0+HB+30; S0=P0+feed+40; E0=S0+H; TOT=E0+H
 strip=Image.new('RGB',(W,TOT),v.BG)
@@ -46,6 +47,7 @@ from PIL import ImageDraw
 d=ImageDraw.Draw(strip)
 for p,b in zip(posts,bubs):
     x=(W-v.BW)//2
+    ev.append((p['kind'],y))
     c={'tp':v.GREEN,'sl':v.RED,'run':v.GOLD}.get(p['kind'])
     strip.paste(b,(x,y),b)
     if c: d.rounded_rectangle([x-5,y-5,x+b.width+4,y+b.height+4],34,outline=c,width=4)
@@ -55,7 +57,9 @@ strip.paste(v.end_frame(0).convert('RGB'),(0,E0))
 A=np.asarray(strip); 
 while (TOT-H)/PX/FPS>MAXDUR: PX+=1
 n=(TOT-H)//PX+1; dur=n/FPS
-print(json.dumps(dict(posts=len(posts),counts=cnt,height=TOT,duration=round(dur,1))))
+at=lambda k:[round((yy-0.62*H)/PX/FPS,2) for kk,yy in ev if kk==k]   # when that post scrolls into view
+music=sys.argv[sys.argv.index('--music')+1] if '--music' in sys.argv else 'nice'
+print(json.dumps(dict(posts=len(posts),counts=cnt,height=TOT,duration=round(dur,1),tp_at=at('tp'),sl_at=at('sl'))))
 if '--info' in sys.argv: sys.exit()
 silent=os.path.join(tempfile.mkdtemp(prefix='vips_'),'v.mp4')
 pr=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
@@ -70,7 +74,8 @@ for i in range(n):
 pr.stdin.close()
 if pr.wait(): sys.exit('ffmpeg failed')
 wav=silent[:-5]+'m.wav'
-nicemusic.make(dur,wav,chimes=[],whooshes=[])
+if music=='nice': nicemusic.make(dur,wav,chimes=[],whooshes=[])
+else: viralmusic.make(dur,wav,music,cash=at('tp'),hits=at('sl'))
 for out,audio in ((out_yt,['-i',wav]),(out_tt,['-stream_loop','-1','-i',T+'/sound/tiktok_sound.m4a'])):
     subprocess.run(['ffmpeg','-y','-loglevel','error','-i',silent,*audio,
      '-filter_complex',f'[1:a]atrim=0:{dur:.3f},afade=t=out:st={dur-1.5:.3f}:d=1.5[a]','-map','0:v','-map','[a]','-c:v','copy',
