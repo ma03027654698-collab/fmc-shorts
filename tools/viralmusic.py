@@ -106,12 +106,12 @@ class Mix:
         m = m / np.percentile(np.abs(m), 99.7) * 0.85
         m = np.tanh(m) ; m *= 0.89 / np.abs(m).max()
         t = np.arange(len(m)) / SR
-        m *= np.minimum(1, np.minimum(t / 0.02, np.clip((dur - t) / 2.0, 0, 1)))[:, None]
+        m *= np.minimum(1, np.minimum(t / 0.003, np.clip((dur - t) / 2.0, 0, 1)))[:, None]
         with wave.open(path, "wb") as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((m * 32767).astype(np.int16).tobytes())
 
 # every section = 4 bars. h=hook only, d=drop, D=bigger drop, b=break with riser into the next drop
-FORM = "hdDbdDDb"
+FORM = {"phonk": "hdDbdDDb", "trap": "hdDbdDDb", "house": "DDdD"}   # house: owner wants the full beat from second 0, no soft intro/breaks
 
 def make(dur, path, style="trap", cash=(), hits=()):
     global rng; rng = np.random.default_rng(11)
@@ -124,9 +124,9 @@ def make(dur, path, style="trap", cash=(), hits=()):
     K, CL, SN, H, OH = kick(), clap(), snap(), hat(), hat(14)
     RU, RD = sweep(2 * bar), sweep(bar, False)
     for b in range(nb):
-        sec = FORM[(b // 4) % len(FORM)]; i4 = b % 4; t0 = b * bar; drop = sec in "dD"
+        sec = FORM[style][(b // 4) % len(FORM[style])]; i4 = b % 4; t0 = b * bar; drop = sec in "dD"
         if sec in "hb" and i4 == 2: mx.add(RU, t0, 0.22, send=0.2)
-        if sec in "dD" and i4 == 0: mx.add(RD, t0, 0.16, send=0.3)
+        if sec in "dD" and i4 == 0 and b: mx.add(RD, t0, 0.16, send=0.3)
         def k_(s, g=1.0): mx.add(K, t0 + s * st, g); mx.kicks.append(t0 + s * st)
         if style == "phonk":
             root = [41, 41, 44, 39][i4]                     # F F Ab Eb

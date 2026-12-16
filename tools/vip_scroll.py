@@ -1,10 +1,11 @@
 """Daily VIP video, owner's approved style (16 Dec 2026): one slow, constant-speed scroll from start to end,
-no stops, no jerks. Makes the YouTube file (nicemusic) and the TikTok file (owner's sound) from the same frames.
+no stops, no jerks. Makes the YouTube file (house track) and the TikTok file (owner's sound) from the same frames.
 
 usage: vip_scroll.py posts.json "16 Dec 2026" youtube.mp4 tiktok.mp4 [--sl N] [--info]
 posts.json is the same as for vip_daily.py; a post may carry "kind" (sig/tp/sl/run/upd) to correct its label.
 --sl N sets the SL count when the posts show more SL hits than there are separate SL posts. --info prints counts only.
---music nice|phonk|trap|house picks the YouTube track (viralmusic.py; nice = nicemusic.py).
+--music nice|phonk|trap|house picks the YouTube track (default house = owner's choice, 16 Dec 2026;
+phonk/trap/house from viralmusic.py, nice = nicemusic.py).
 """
 import sys,json,subprocess,re,os,tempfile
 import numpy as np
@@ -58,7 +59,7 @@ A=np.asarray(strip);
 while (TOT-H)/PX/FPS>MAXDUR: PX+=1
 n=(TOT-H)//PX+1; dur=n/FPS
 at=lambda k:[round((yy-0.62*H)/PX/FPS,2) for kk,yy in ev if kk==k]   # when that post scrolls into view
-music=sys.argv[sys.argv.index('--music')+1] if '--music' in sys.argv else 'nice'
+music=sys.argv[sys.argv.index('--music')+1] if '--music' in sys.argv else 'house'
 print(json.dumps(dict(posts=len(posts),counts=cnt,height=TOT,duration=round(dur,1),tp_at=at('tp'),sl_at=at('sl'))))
 if '--info' in sys.argv: sys.exit()
 silent=os.path.join(tempfile.mkdtemp(prefix='vips_'),'v.mp4')
@@ -77,7 +78,8 @@ wav=silent[:-5]+'m.wav'
 if music=='nice': nicemusic.make(dur,wav,chimes=[],whooshes=[])
 else: viralmusic.make(dur,wav,music,cash=at('tp'),hits=at('sl'))
 for out,audio in ((out_yt,['-i',wav]),(out_tt,['-stream_loop','-1','-i',T+'/sound/tiktok_sound.m4a'])):
+    lv='loudnorm=I=-14:TP=-1.5,aresample=44100,' if out==out_yt else ''
     subprocess.run(['ffmpeg','-y','-loglevel','error','-i',silent,*audio,
-     '-filter_complex',f'[1:a]atrim=0:{dur:.3f},afade=t=out:st={dur-1.5:.3f}:d=1.5[a]','-map','0:v','-map','[a]','-c:v','copy',
+     '-filter_complex',f'[1:a]{lv}atrim=0:{dur:.3f},afade=t=out:st={dur-1.5:.3f}:d=1.5[a]','-map','0:v','-map','[a]','-c:v','copy',
      '-c:a','aac','-b:a','192k','-t',f'{dur:.3f}','-movflags','+faststart',out],check=True)
     print(out)
