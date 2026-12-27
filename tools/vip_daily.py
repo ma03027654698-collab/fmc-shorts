@@ -25,6 +25,7 @@ FD = "/usr/share/fonts/truetype/google-fonts/"
 F = lambda s, n: ImageFont.truetype(FD + "Poppins-" + s + ".ttf", n)
 EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 ARAB_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+MATH_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuMathTeXGyre.ttf"  # styled 𝗯𝗼𝗹𝗱 letters
 LOGO = os.path.join(HERE, "logo.png")
 
 BG = (14, 22, 33); BUBBLE = (24, 37, 51); TXT = (236, 240, 244); MUTED = (125, 140, 156)
@@ -46,6 +47,9 @@ def _is_emoji(ch):
 def _is_sym(ch):
     o = ord(ch)
     return 0x2190 <= o <= 0x21FF or 0x2200 <= o <= 0x22FF or 0x25A0 <= o <= 0x25FF
+
+def _is_math(ch):
+    return 0x1D400 <= ord(ch) <= 0x1D7FF
 
 def _is_arab(ch):
     o = ord(ch)
@@ -74,7 +78,7 @@ def _runs(s):
     for ch in s:
         if ch in ("️", "‍"):
             continue
-        k = "e" if _is_emoji(ch) else ("a" if _is_arab(ch) else ("d" if _is_sym(ch) else "l"))
+        k = "e" if _is_emoji(ch) else ("a" if _is_arab(ch) else ("d" if _is_sym(ch) else ("m" if _is_math(ch) else "l")))
         if k != "e" and out and out[-1][0] == k:
             out[-1][1] += ch
         elif k == "a" and out and out[-1][0] == "l" and not out[-1][1].strip() and len(out) > 1 and out[-2][0] == "a":
@@ -89,6 +93,7 @@ class TextR:
         self.f = F(style, size)
         self.fa = ImageFont.truetype(ARAB_FONT, int(size * 0.95))
         self.raqm = features.check("raqm")
+        self.fm = ImageFont.truetype(MATH_FONT, int(size * 0.85))
 
     def width(self, s):
         w = 0
@@ -97,6 +102,8 @@ class TextR:
                 w += int(self.size * 1.15)
             elif k == "d":
                 w += self.fa.getlength(t)
+            elif k == "m":
+                w += self.fm.getlength(t)
             elif k == "a":
                 w += self.fa.getlength(t, direction="rtl") if self.raqm else self.fa.getlength(t)
             else:
@@ -115,6 +122,9 @@ class TextR:
             elif k == "d":
                 d.text((x, y + 4), t, font=self.fa, fill=fill)
                 x += self.fa.getlength(t)
+            elif k == "m":
+                d.text((x, y + 6), t, font=self.fm, fill=fill)
+                x += self.fm.getlength(t)
             elif k == "a":
                 kw = {"direction": "rtl"} if self.raqm else {}
                 d.text((x, y + 4), t, font=self.fa, fill=fill, **kw)
