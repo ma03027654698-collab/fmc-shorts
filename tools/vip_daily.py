@@ -118,6 +118,8 @@ class TextR:
                 e = _emoji_img(t, self.size)
                 if e is not None:
                     img.alpha_composite(e, (int(x), int(y + self.size * 0.18)))
+                elif t.strip("\ufe0f"):  # no colour glyph (e.g. ✓): draw it as a plain symbol
+                    d.text((x + int(self.size * 0.1), y + 4), t.strip("\ufe0f"), font=self.fa, fill=fill)
                 x += int(self.size * 1.15)
             elif k == "d":
                 d.text((x, y + 4), t, font=self.fa, fill=fill)
